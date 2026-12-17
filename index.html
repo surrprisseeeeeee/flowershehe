@@ -1,0 +1,1126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>A Rose in 143 Languages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: radial-gradient(120% 90% at 50% 0%, #14245c 0%, #0d183c 45%, #050a1f 100%);
+    color: #f6e8f0;
+    font-family: ui-sans-system, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #scene {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #scene:active { cursor: grabbing; }
+  #scene.over-phrase { cursor: pointer; }
+
+  /* ---------- title ---------- */
+  .title {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px 0;
+    text-align: center;
+    pointer-events: none;
+    z-index: 5;
+    will-change: opacity, transform;
+  }
+  .title h1 {
+    margin: 6px auto 0;
+    max-width: 780px;
+    font-family: "EB Garamond", Georgia, serif;
+    font-weight: 500;
+    font-size: clamp(27px, 5.6vw, 44px);
+    line-height: 1.22;
+    text-wrap: balance;
+    color: #fdf3f8;
+    text-shadow: 0 2px 24px rgba(0,0,0,.65);
+  }
+  .title h1 .name {
+    font-style: italic; font-weight: 600;
+    color: #ff8fbc;
+    text-shadow: 0 0 26px rgba(255, 90, 150, .55), 0 2px 18px rgba(0,0,0,.6);
+  }
+  .title h1 .hands {
+    font-size: .8em;
+    white-space: nowrap;
+  }
+
+  /* ---------- bottom stack ---------- */
+  .dock {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    z-index: 7;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 0 14px calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 14px);
+    pointer-events: none;
+  }
+  .dock > * { pointer-events: auto; }
+
+  .hint {
+    pointer-events: none;
+    transition: opacity .3s ease;
+    font-size: 12.5px; letter-spacing: .04em;
+    color: rgba(240, 214, 230, .82);
+    text-shadow: 0 1px 10px rgba(0,0,0,.8);
+    text-align: center;
+  }
+  .hint .dot { color: #ff8fbc; }
+
+  .label-card {
+    max-width: min(92vw, 430px);
+    text-align: center;
+    background: rgba(10, 17, 42, .80);
+    border: 1px solid rgba(255, 143, 188, .38);
+    border-radius: 18px;
+    padding: 12px 26px 13px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 10px 40px rgba(0,0,0,.5), 0 0 30px rgba(255,90,150,.14);
+    position: relative;
+    opacity: 0; transform: translateY(8px) scale(.97);
+    visibility: hidden;
+    transition: opacity .35s ease, transform .35s ease, visibility 0s .35s;
+    pointer-events: none;
+  }
+  .label-card.show { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity .35s ease, transform .35s ease; }
+  .label-card .lang {
+    font-size: 11px; letter-spacing: .34em; text-indent: .34em;
+    text-transform: uppercase; color: #ff9ec4; font-weight: 700;
+  }
+  .label-card .phrase {
+    font-family: "EB Garamond", Georgia, serif;
+    font-style: italic; font-weight: 600;
+    font-size: clamp(24px, 6vw, 32px);
+    line-height: 1.2; color: #fff5fa; margin-top: 3px;
+    overflow-wrap: anywhere;
+  }
+  .label-card .sub { font-size: 12px; color: #c9aec9; margin-top: 4px; }
+
+  .searchbar {
+    display: flex; gap: 8px; align-items: stretch;
+    width: min(94vw, 520px);
+    background: rgba(9, 15, 38, .74);
+    border: 1px solid rgba(255, 143, 188, .30);
+    border-radius: 999px;
+    padding: 6px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 12px 44px rgba(0,0,0,.55);
+  }
+  .searchbar.shake { animation: shake .4s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); }
+    55% { transform: translateX(5px); } 80% { transform: translateX(-3px); }
+  }
+  .searchbar input {
+    flex: 1 1 auto; min-width: 0; min-height: 44px;
+    border: 0; outline: 0; background: transparent;
+    color: #fff5fa; font-size: 16px; /* 16px stops iOS focus zoom */
+    padding: 0 6px 0 16px;
+    font-family: inherit;
+  }
+  .searchbar input::placeholder { color: rgba(217,167,196,.65); }
+  .searchbar button {
+    min-height: 44px; min-width: 44px;
+    border-radius: 999px; border: 0; cursor: pointer;
+    font-family: inherit; font-size: 14.5px; font-weight: 650;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-find {
+    padding: 0 20px; color: #2b0716;
+    background: linear-gradient(135deg, #ffb7d5, #ff6fa5);
+    box-shadow: 0 4px 20px rgba(255, 90, 150, .45);
+  }
+  .btn-find:active { transform: scale(.97); }
+  .btn-shuffle {
+    padding: 0 14px; color: #ffd3e6;
+    background: rgba(255, 143, 188, .14);
+    border: 1px solid rgba(255, 143, 188, .35) !important;
+  }
+  .btn-shuffle:active { transform: scale(.95); }
+  .btn-shuffle svg { width: 19px; height: 19px; flex: none; }
+
+  /* zoom + reset, right side */
+  .zoomctl {
+    position: fixed; right: 14px; z-index: 9;
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 118px);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .zoomctl button {
+    width: 44px; height: 44px; min-height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,143,188,.35);
+    background: rgba(9,15,38,.70);
+    color: #ffd3e6; font-size: 20px; line-height: 1;
+    cursor: pointer;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .zoomctl button:active { transform: scale(.93); }
+
+  .tooltip {
+    position: fixed; z-index: 8; pointer-events: none;
+    background: rgba(10,17,42,.92);
+    border: 1px solid rgba(255,143,188,.4);
+    color: #fff5fa; border-radius: 10px;
+    padding: 6px 11px; font-size: 13px;
+    transform: translate(-50%, -130%);
+    opacity: 0; transition: opacity .15s ease;
+    white-space: nowrap; max-width: 88vw;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .tooltip.show { opacity: 1; }
+  .tooltip b { color: #ff9ec4; font-weight: 700; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  /* backdrop blur over an animated canvas is a frame-rate killer on phones */
+  @media (pointer: coarse), (max-width: 700px) {
+    .label-card, .searchbar, .zoomctl button {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .label-card { background: rgba(10, 17, 42, .92); }
+    .searchbar { background: rgba(9, 15, 38, .90); }
+    .zoomctl button { background: rgba(9, 15, 38, .88); }
+  }
+  @media (max-width: 430px) {
+    .btn-find { padding: 0 16px; }
+    .btn-shuffle .shuffle-text { display: none; }
+    .btn-shuffle { padding: 0 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .label-card, .reset-pill, .tooltip { transition: none; }
+    .searchbar.shake { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="scene" aria-label="A glowing rose made entirely of the words I love you in 143 languages. Pinch, scroll, or use the zoom buttons to zoom into the petals and read them."></canvas>
+
+<header class="title" id="title">
+  <h1>I got flowers for you, <span class="name">Shreya</span>... Hope you like it <span class="hands">👉🏻👈🏻</span></h1>
+</header>
+
+<div class="zoomctl" aria-label="Zoom controls">
+  <button id="resetBtn" type="button" aria-label="Whole rose — reset view" title="Whole rose">⌂</button>
+  <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+  <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+</div>
+
+<div class="tooltip" id="tooltip" role="status"></div>
+
+<div class="dock">
+  <div class="label-card" id="labelCard" aria-live="polite">
+    <div class="lang" id="labelLang"></div>
+    <div class="phrase" id="labelPhrase" dir="auto"></div>
+    <div class="sub" id="labelSub"></div>
+  </div>
+
+  <div class="hint" id="hint">Pinch or scroll to zoom <span class="dot">·</span> every petal is made of words</div>
+
+  <form class="searchbar" id="searchForm" autocomplete="off">
+    <label class="sr-only" for="langInput">Find your language</label>
+    <input id="langInput" type="text" list="langList" placeholder="Your language…" enterkeyhint="search" />
+    <datalist id="langList"></datalist>
+    <button class="btn-shuffle" id="shuffleBtn" type="button" aria-label="Surprise me with a random language">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+      <span class="shuffle-text">Surprise me</span>
+    </button>
+    <button class="btn-find" type="submit">Find</button>
+  </form>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   A rose made of "I love you" in exactly 143 languages.
+   1 · 4 · 3 — count the letters.
+   ============================================================ */
+var LANGS = [
+["English","I love you"],
+["Hindi","मैं तुमसे प्यार करता हूँ"],
+["Urdu","میں تم سے محبت کرتا ہوں"],
+["Bengali","আমি তোমাকে ভালোবাসি"],
+["Tamil","நான் உன்னை காதலிக்கிறேன்"],
+["Telugu","నేను నిన్ను ప్రేమిస్తున్నాను"],
+["Marathi","मी तुझ्यावर प्रेम करतो"],
+["Gujarati","હું તને પ્રેમ કરું છું"],
+["Kannada","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"],
+["Malayalam","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"],
+["Punjabi","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"],
+["Odia","ମୁଁ ତୁମକୁ ଭଲପାଏ"],
+["Assamese","মই তোমাক ভাল পাওঁ"],
+["Sanskrit","अहं त्वां स्निह्यामि"],
+["Nepali","म तिमीलाई माया गर्छु"],
+["Sinhala","මම ඔයාට ආදරෙයි"],
+["Spanish","Te amo"],
+["French","Je t'aime"],
+["German","Ich liebe dich"],
+["Italian","Ti amo"],
+["Portuguese","Eu te amo"],
+["Russian","Я тебя люблю"],
+["Ukrainian","Я тебе кохаю"],
+["Polish","Kocham cię"],
+["Czech","Miluji tě"],
+["Slovak","Ľúbim ťa"],
+["Hungarian","Szeretlek"],
+["Romanian","Te iubesc"],
+["Bulgarian","Обичам те"],
+["Serbian","Волим те"],
+["Croatian","Volim te"],
+["Slovenian","Ljubim te"],
+["Macedonian","Те сакам"],
+["Greek","Σ' αγαπώ"],
+["Turkish","Seni seviyorum"],
+["Arabic","أحبك"],
+["Persian","دوستت دارم"],
+["Hebrew","אני אוהב אותך"],
+["Japanese","愛してる"],
+["Korean","사랑해"],
+["Chinese","我爱你"],
+["Vietnamese","Anh yêu em"],
+["Thai","ฉันรักคุณ"],
+["Indonesian","Aku cinta kamu"],
+["Malay","Saya sayang kamu"],
+["Tagalog","Mahal kita"],
+["Burmese","မင်းကိုချစ်တယ်"],
+["Khmer","ខ្ញុំស្រលាញ់អ្នក"],
+["Lao","ຂ້ອຍຮັກເຈົ້າ"],
+["Mongolian","Би чамд хайртай"],
+["Pashto","زه تا سره مینه لرم"],
+["Tajik","Ман туро дӯст медорам"],
+["Azerbaijani","Səni sevirəm"],
+["Kazakh","Мен сені сүйемін"],
+["Uzbek","Men seni sevaman"],
+["Kyrgyz","Мен сени сүйөм"],
+["Turkmen","Men seni söýýärin"],
+["Georgian","მიყვარხარ"],
+["Armenian","Ես քեզ սիրում եմ"],
+["Albanian","Të dua"],
+["Lithuanian","Aš tave myliu"],
+["Latvian","Es tevi mīlu"],
+["Estonian","Ma armastan sind"],
+["Finnish","Rakastan sinua"],
+["Swedish","Jag älskar dig"],
+["Norwegian","Jeg elsker deg"],
+["Danish","Jeg elsker dig"],
+["Icelandic","Ég elska þig"],
+["Irish","Tá grá agam duit"],
+["Welsh","Rwy'n dy garu di"],
+["Scottish Gaelic","Tha gaol agam ort"],
+["Basque","Maite zaitut"],
+["Catalan","T'estimo"],
+["Galician","Quérote"],
+["Dutch","Ik hou van je"],
+["Afrikaans","Ek is lief vir jou"],
+["Swahili","Nakupenda"],
+["Zulu","Ngiyakuthanda"],
+["Xhosa","Ndiyakuthanda"],
+["Yoruba","Mo nífẹ̀ẹ́ rẹ"],
+["Igbo","A hụrụ m gị n'anya"],
+["Hausa","Ina son ka"],
+["Amharic","እወድሻለሁ"],
+["Somali","Waan ku jeclahay"],
+["Malagasy","Tiako ianao"],
+["Shona","Ndinokuda"],
+["Sesotho","Ke a go rata"],
+["Kinyarwanda","Ndagukunda"],
+["Luganda","Nkwagala"],
+["Tigrinya","የፍቅረኪ"],
+["Oromo","Sin jaalladha"],
+["Quechua","Kuyayki"],
+["Guarani","Rohayhu"],
+["Nahuatl","Nimitztlazohtla"],
+["Hawaiian","Aloha wau iā ʻoe"],
+["Maori","Aroha ana ahau ki a koe"],
+["Samoan","Ou te alofa ia te oe"],
+["Tahitian","Ua here vau ia oe"],
+["Fijian","Au lomani iko"],
+["Haitian Creole","Mwen renmen ou"],
+["Esperanto","Mi amas vin"],
+["Latin","Amo te"],
+["Yiddish","איך האָב דיך ליב"],
+["Maltese","Inħobbok"],
+["Luxembourgish","Ech hunn dech gär"],
+["Frisian","Ik hâld fan dy"],
+["Corsican","Ti tengu caru"],
+["Sicilian","Ti vogghiu beni"],
+["Occitan","T'aimi"],
+["Belarusian","Я цябе кахаю"],
+["Tatar","Мин сине яратам"],
+["Kurdish","Ez ji te hez dikim"],
+["Sindhi","مان توکي پيار ڪريان ٿو"],
+["Maithili","हम अहाँ सँ प्रेम करैत छी"],
+["Bhojpuri","हम तोहरा से प्यार करीला"],
+["Konkani","हांव तुजेर मोग करता"],
+["Hmong","Kuv hlub koj"],
+["Cebuano","Gihigugma tika"],
+["Ilocano","Ay-ayaten ka"],
+["Javanese","Aku tresna kowe"],
+["Sundanese","Abdi bogoh ka anjeun"],
+["Tetum","Hau hadomi o"],
+["Tok Pisin","Mi laikim yu"],
+["Bislama","Mi lavem yu"],
+["Papiamento","Mi ta stima bo"],
+["Breton","Da garout a ran"],
+["Cornish","My a'th kar"],
+["Manx","Ta graih aym ort"],
+["Faroese","Eg elski teg"],
+["Northern Sami","Mun ráhkistan du"],
+["Greenlandic","Asavakkit"],
+["Inuktitut","ᓇᓪᓕᒋᕙᒋᑦ"],
+["Cherokee","ᎬᎨᏳᎢ"],
+["Lakota","Tecihila"],
+["Ojibwe","Gi-zaagi'in"],
+["Cree","Kisakihitin"],
+["Mi'kmaq","Kesalul"],
+["Yucatec Maya","In k'aatech"],
+["Tswana","Ke go rata"],
+["Swazi","Ngiyakutsandza"],
+["Tsonga","Ndza ku rhandza"],
+["Venda","Ndi a ni funa"],
+["Chichewa","Ndimakukonda"]
+];
+console.assert(LANGS.length === 143, "Expected 143 languages, got " + LANGS.length);
+
+/* ---------- seeded rng so the rose is the same every visit ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var rand = mulberry32(143143);
+function rr(a,b){return a+rand()*(b-a);}
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function lerp(a,b,t){return a+(b-a)*t;}
+function readableRot(a){ /* keep text right-side up while following the petal */
+  while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI;
+  if(a>Math.PI/2)a-=Math.PI; if(a<-Math.PI/2)a+=Math.PI;
+  return a;
+}
+
+/* phones get a lighter scene: fewer phrases, lower pixel ratio, no blur */
+var COARSE=window.matchMedia("(pointer: coarse)").matches;
+var SMALL_SCREEN=Math.min(window.innerWidth,window.innerHeight)<620;
+var LOW_POWER=COARSE||SMALL_SCREEN;
+
+/* ---------- colour palettes ---------- */
+function palette(stops,t){
+  t=clamp(t,0,1);
+  for(var i=1;i<stops.length;i++){
+    if(t<=stops[i][0]){
+      var p=stops[i-1],q=stops[i],f=(t-p[0])/(q[0]-p[0]||1);
+      return [lerp(p[1][0],q[1][0],f),lerp(p[1][1],q[1][1],f),lerp(p[1][2],q[1][2],f)];
+    }
+  }
+  return stops[stops.length-1][1].slice();
+}
+var BLOOM_STOPS=[[0,[198,32,80]],[.32,[236,58,112]],[.62,[255,92,152]],[.85,[255,146,188]],[1,[255,200,226]]];
+var GREEN_STOPS=[[0,[22,96,50]],[.55,[44,148,82]],[1,[112,208,138]]];
+function shade(c,f){return [clamp(c[0]*f,0,255)|0,clamp(c[1]*f,0,255)|0,clamp(c[2]*f,0,255)|0];}
+
+/* ---------- rose geometry: sample phrase positions inside the shapes ---------- */
+var BLOOM={x:0,y:-198,R:212};
+var phrases=[];   /* {x,y,rot,targetW,size,width,lang,color,alpha,phase,part} */
+
+function addPhrase(x,y,rot,targetW,color,alpha,part){
+  phrases.push({x:x,y:y,rot:rot,cosR:Math.cos(rot),sinR:Math.sin(rot),
+    targetW:targetW,size:9,width:targetW,
+    lang:0,color:color,css:"rgb("+color[0]+","+color[1]+","+color[2]+")",
+    alpha:alpha,phase:rand()*Math.PI*2,part:part});
+}
+
+/* bloom — dense disc with scalloped petal edge + spiral fold shading */
+(function(){
+  var i,theta,u,r,edge,t,fold,x,y,col;
+  for(i=0;i<450;i++){
+    theta=rand()*Math.PI*2;
+    edge=0.90+0.085*Math.cos(5*theta+1.3)+0.035*Math.cos(9*theta+0.5);
+    u=rand(); r=BLOOM.R*edge*Math.pow(u,0.72);      /* denser toward the heart */
+    t=r/(BLOOM.R*edge);
+    x=BLOOM.x+Math.cos(theta)*r; y=BLOOM.y+Math.sin(theta)*r*0.96;
+    fold=0.5+0.5*Math.sin(theta*3+t*7.5);           /* swirling petal folds */
+    col=shade(palette(BLOOM_STOPS,clamp(t*0.94+(fold-0.5)*0.20,0,1)),0.76+0.40*fold);
+    addPhrase(x,y,readableRot(theta+Math.PI/2)+rr(-0.16,0.16),
+      lerp(36,58,t)+rr(0,14),col,rr(0.5,0.95),"bloom");
+  }
+  /* layered petals — ellipses arranged around the heart */
+  var layers=[
+    {n:7,dist:0.55,rx:0.48,ry:0.40,t:0.84,count:150,off:0.4},
+    {n:6,dist:0.37,rx:0.40,ry:0.32,t:0.58,count:118,off:1.1},
+    {n:5,dist:0.21,rx:0.31,ry:0.25,t:0.34,count:78,off:0.2}
+  ];
+  layers.forEach(function(L){
+    for(var i2=0;i2<L.count;i2++){
+      var a=L.off+(i2%L.n)/L.n*Math.PI*2+rr(-0.09,0.09);
+      var cx=BLOOM.x+Math.cos(a)*L.dist*BLOOM.R;
+      var cy=BLOOM.y+Math.sin(a)*L.dist*BLOOM.R*0.96;
+      var ang=rand()*Math.PI*2, rad=Math.sqrt(rand());
+      var lx=Math.cos(ang)*L.rx*BLOOM.R*rad, ly=Math.sin(ang)*L.ry*BLOOM.R*rad;
+      var px=cx+lx*Math.cos(a)-ly*Math.sin(a);
+      var py=cy+lx*Math.sin(a)+ly*Math.cos(a);
+      var tt=clamp(L.t+lx/(L.rx*BLOOM.R)*0.14+rr(-0.05,0.05),0,1);
+      var fold2=0.5+0.5*Math.sin(a*2+rad*4);
+      addPhrase(px,py,readableRot(a+Math.PI/2)+rr(-0.2,0.2),
+        rr(40,62),shade(palette(BLOOM_STOPS,tt),0.8+0.34*fold2),rr(0.55,0.97),"bloom");
+    }
+  });
+  /* spiral heart */
+  for(i=0;i<84;i++){
+    var f=i/84, th=f*Math.PI*5.4+rr(-0.12,0.12);
+    r=6+f*80;
+    x=BLOOM.x+Math.cos(th)*r; y=BLOOM.y+Math.sin(th)*r*0.96;
+    col=shade(palette(BLOOM_STOPS,0.06+f*0.34),rr(0.85,1.18));
+    addPhrase(x,y,readableRot(th+Math.PI/2)+rr(-0.12,0.12),rr(32,46),col,rr(0.8,1),"bloom");
+  }
+  /* bright scalloped rim so the silhouette reads as petals */
+  for(i=0;i<64;i++){
+    theta=i/64*Math.PI*2+rr(-0.04,0.04);
+    edge=0.93+0.075*Math.cos(5*theta+1.3)+0.03*Math.cos(9*theta+0.5);
+    r=BLOOM.R*edge*rr(0.94,1.0);
+    x=BLOOM.x+Math.cos(theta)*r; y=BLOOM.y+Math.sin(theta)*r*0.96;
+    col=shade(palette(BLOOM_STOPS,rr(0.86,1)),rr(0.9,1.1));
+    addPhrase(x,y,readableRot(theta+Math.PI/2)+rr(-0.14,0.14),rr(44,62),col,rr(0.7,1),"bloom");
+  }
+})();
+
+/* stem — cubic bezier */
+var STEM=[[2,-6],[-30,118],[36,238],[-8,394]];
+function bez(p,t){
+  var u=1-t;
+  return [u*u*u*p[0][0]+3*u*u*t*p[1][0]+3*u*t*t*p[2][0]+t*t*t*p[3][0],
+          u*u*u*p[0][1]+3*u*u*t*p[1][1]+3*u*t*t*p[2][1]+t*t*t*p[3][1]];
+}
+function bezTan(p,t){
+  var u=1-t;
+  return [3*u*u*(p[1][0]-p[0][0])+6*u*t*(p[2][0]-p[1][0])+3*t*t*(p[3][0]-p[2][0]),
+          3*u*u*(p[1][1]-p[0][1])+6*u*t*(p[2][1]-p[1][1])+3*t*t*(p[3][1]-p[2][1])];
+}
+(function(){
+  for(var i=0;i<112;i++){
+    var t=Math.pow(rand(),0.92);
+    var pt=bez(STEM,t), tan=bezTan(STEM,t);
+    var tl=Math.hypot(tan[0],tan[1])||1;
+    var nx=-tan[1]/tl, ny=tan[0]/tl;
+    var off=(rand()+rand()-1)*lerp(10,5,t);
+    var col=shade(palette(GREEN_STOPS,rr(0.05,0.75)),rr(0.8,1.12));
+    addPhrase(pt[0]+nx*off,pt[1]+ny*off,
+      readableRot(Math.atan2(tan[1],tan[0]))+rr(-0.1,0.1),
+      rr(32,46),col,rr(0.6,0.98),"stem");
+  }
+})();
+
+/* leaves + sepals — pointed leaf shapes */
+function leaf(ox,oy,angle,len,wid,count,bend,part){
+  var dx=Math.cos(angle), dy=Math.sin(angle);
+  var nx=-dy, ny=dx;
+  for(var i=0;i<count;i++){
+    var u=Math.pow(rand(),0.85);
+    var halfW=Math.pow(Math.sin(Math.PI*clamp(u,0.02,0.98)),0.75)*wid/2;
+    var v=(rand()*2-1)*halfW;
+    var bendOff=Math.sin(u*Math.PI)*bend;
+    var x=ox+dx*u*len+nx*(v+bendOff);
+    var y=oy+dy*u*len+ny*(v+bendOff);
+    var vein=1-Math.abs(v)/(halfW+1);               /* darker near the vein */
+    var col=shade(palette(GREEN_STOPS,clamp(0.15+u*0.8,0,1)),0.72+0.3*vein+rr(0,0.14));
+    addPhrase(x,y,readableRot(angle)+rr(-0.16,0.16),rr(38,56),col,rr(0.55,0.97),part);
+  }
+}
+(function(){
+  var lp=bez(STEM,0.50), rp=bez(STEM,0.68);
+  leaf(lp[0],lp[1],Math.atan2(-0.42,-1),166,76,88,16,"leaf");   /* left leaf */
+  leaf(rp[0],rp[1],Math.atan2(-0.36,1),152,68,84,-13,"leaf");   /* right leaf */
+  leaf(-58,-16,Math.atan2(1,-0.75),86,30,20,6,"sepal");
+  leaf(58,-16,Math.atan2(1,0.75),86,30,20,-6,"sepal");
+  leaf(0,-2,Math.atan2(1,0.12),78,26,14,3,"sepal");
+})();
+
+/* on phones, thin the rose out a little — same shape, far less to draw */
+if(LOW_POWER){
+  phrases=phrases.filter(function(){return rand()<0.82;});
+}
+
+/* deal the 143 languages across the rose, reshuffling each pass,
+   so every language appears many times in every part of the flower */
+(function(){
+  var deck=[],i;
+  function refill(){
+    deck=LANGS.map(function(_,k){return k;});
+    for(var j=deck.length-1;j>0;j--){
+      var k=(rand()*(j+1))|0, tmp=deck[j]; deck[j]=deck[k]; deck[k]=tmp;
+    }
+  }
+  refill();
+  for(i=0;i<phrases.length;i++){
+    if(!deck.length)refill();
+    phrases[i].lang=deck.pop();
+  }
+})();
+
+/* ---------- canvas + camera ---------- */
+var canvas=document.getElementById("scene");
+var ctx=canvas.getContext("2d");
+var W=0,H=0,DPR=1;
+var bgCanvas=null,vigCanvas=null;   /* baked static layers, redrawn on resize only */
+var cam={x:0,y:-44,scale:0.7};      /* where the camera is drawn */
+var camT={x:0,y:-44,scale:0.7};     /* where gestures want it — cam eases toward it */
+var fitScale=0.7, userMoved=false;
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- stars, sparkles, dust ---------- */
+var stars=[],sparkles=[],dust=[],i;
+for(i=0;i<230;i++)stars.push({x:rand(),y:rand(),r:rr(0.5,1.7),ph:rand()*6.28,sp:rr(0.4,1.6),pink:rand()<0.18});
+for(i=0;i<(LOW_POWER?12:26);i++)sparkles.push({x:rand(),y:rand()*0.85,r:rr(4,11),ph:rand()*6.28,sp:rr(0.5,1.3)});
+for(i=0;i<(LOW_POWER?18:42);i++)dust.push({x:rand(),y:rand(),r:rr(0.8,2.4),vy:rr(0.004,0.014),ph:rand()*6.28});
+
+/* ---------- pre-rendered glow sprites ----------
+   At rest the phrases are too small to read, so each one is drawn as a
+   soft elongated glow sprite in its own colour; the real words crossfade
+   in as you zoom. Sprites are rendered once and cached by colour bucket. */
+var dotSprites={};
+function getDotSprite(color){
+  var key=(color[0]>>4)+","+(color[1]>>4)+","+(color[2]>>4);
+  var spr=dotSprites[key];
+  if(spr)return spr;
+  spr=document.createElement("canvas");
+  spr.width=128; spr.height=64;
+  var g=spr.getContext("2d");
+  g.translate(64,32); g.scale(1,0.5);
+  var grad=g.createRadialGradient(0,0,2,0,0,62);
+  grad.addColorStop(0,"rgba("+color[0]+","+color[1]+","+color[2]+",0.92)");
+  grad.addColorStop(0.55,"rgba("+color[0]+","+color[1]+","+color[2]+",0.52)");
+  grad.addColorStop(0.85,"rgba("+color[0]+","+color[1]+","+color[2]+",0.12)");
+  grad.addColorStop(1,"rgba("+color[0]+","+color[1]+","+color[2]+",0)");
+  g.fillStyle=grad;
+  g.beginPath(); g.arc(0,0,62,0,6.2832); g.fill();
+  dotSprites[key]=spr;
+  return spr;
+}
+var glowSprite=(function(){
+  var spr=document.createElement("canvas");
+  spr.width=256; spr.height=256;
+  var g=spr.getContext("2d");
+  var grad=g.createRadialGradient(128,128,4,128,128,128);
+  grad.addColorStop(0,"rgba(255,80,150,0.34)");
+  grad.addColorStop(0.55,"rgba(255,60,140,0.13)");
+  grad.addColorStop(1,"rgba(255,60,140,0)");
+  g.fillStyle=grad;
+  g.fillRect(0,0,256,256);
+  return spr;
+})();
+
+function computeSizes(){
+  /* size each phrase so its rendered width ≈ targetW, whatever the script */
+  ctx.font='italic 600 10px "EB Garamond", Georgia, "Times New Roman", serif';
+  var cache={};
+  phrases.forEach(function(p){
+    var text=LANGS[p.lang][1];
+    if(!(p.lang in cache)) cache[p.lang]=Math.max(ctx.measureText(text).width,4);
+    p.size=Math.round(clamp(p.targetW/(cache[p.lang]/10),4.2,12.5)*2)/2;
+    p.width=cache[p.lang]/10*p.size;
+    p.font='italic 600 '+p.size.toFixed(1)+'px "EB Garamond", Georgia, "Times New Roman", serif';
+    p.sprite=getDotSprite(p.color);
+  });
+  /* batch by font size so the text pass rarely switches fonts */
+  phrases.sort(function(a,b){return a.size-b.size;});
+}
+/* bake the midnight-blue sky + stars and the vignette once per resize,
+   so the render loop just blits two images instead of repainting
+   gradients and 230 stars every frame */
+function bakeLayers(){
+  var pad=28;
+  bgCanvas=document.createElement("canvas");
+  bgCanvas.width=Math.round((W+pad*2)*DPR);
+  bgCanvas.height=Math.round((H+pad*2)*DPR);
+  var g=bgCanvas.getContext("2d");
+  g.setTransform(DPR,0,0,DPR,0,0);
+  g.translate(pad,pad);
+  var grad=g.createRadialGradient(W/2,H*0.34,60,W/2,H*0.45,Math.max(W,H)*0.85);
+  grad.addColorStop(0,"#14245c");
+  grad.addColorStop(0.45,"#0d183c");
+  grad.addColorStop(1,"#050a1f");
+  g.fillStyle=grad;
+  g.fillRect(-pad,-pad,W+pad*2,H+pad*2);
+  for(var i2=0;i2<stars.length;i2++){
+    var s=stars[i2];
+    g.globalAlpha=0.30+0.65*Math.abs(Math.sin(s.ph));
+    g.fillStyle=s.pink?"#ffc4dd":"#dfe8ff";
+    g.beginPath();
+    g.arc(s.x*W,s.y*H,s.r,0,6.2832);
+    g.fill();
+    if(i2%19===0){ /* a few baked four-point sparkles */
+      var sx=s.x*W, sy=s.y*H, r=s.r*5;
+      g.globalAlpha*=0.55;
+      g.beginPath();
+      g.moveTo(sx,sy-r); g.quadraticCurveTo(sx,sy,sx+r,sy);
+      g.quadraticCurveTo(sx,sy,sx,sy+r); g.quadraticCurveTo(sx,sy,sx-r,sy);
+      g.quadraticCurveTo(sx,sy,sx,sy-r);
+      g.fill();
+    }
+  }
+  g.globalAlpha=1;
+
+  vigCanvas=document.createElement("canvas");
+  vigCanvas.width=Math.round(W*DPR);
+  vigCanvas.height=Math.round(H*DPR);
+  var v=vigCanvas.getContext("2d");
+  v.setTransform(DPR,0,0,DPR,0,0);
+  var vg=v.createRadialGradient(W/2,H/2,Math.min(W,H)*0.42,W/2,H/2,Math.max(W,H)*0.78);
+  vg.addColorStop(0,"rgba(0,0,0,0)");
+  vg.addColorStop(1,"rgba(2,4,16,0.52)");
+  v.fillStyle=vg;
+  v.fillRect(0,0,W,H);
+}
+function resize(){
+  var nw=window.innerWidth, nh=window.innerHeight;
+  if(nw===W&&nh===H&&bgCanvas)return;
+  W=nw; H=nh;
+  var cap=COARSE?1.5:2;
+  if(W*H>2200000)cap=Math.min(cap,1.5);   /* huge screens don't need full DPR */
+  DPR=Math.min(window.devicePixelRatio||1,cap);
+  canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
+  bakeLayers();
+  fitScale=Math.min(W/540,(H-275)/812);
+  if(!userMoved){
+    cam.scale=camT.scale=fitScale;
+    cam.x=camT.x=0; cam.y=camT.y=-44;
+  }
+}
+window.addEventListener("resize",resize);
+resize();
+computeSizes();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(computeSizes);
+
+/* ---------- highlight / label ---------- */
+var highlighted=null, hovered=null;
+var labelCard=document.getElementById("labelCard");
+var labelLang=document.getElementById("labelLang");
+var labelPhrase=document.getElementById("labelPhrase");
+var labelSub=document.getElementById("labelSub");
+var tooltip=document.getElementById("tooltip");
+
+var hintEl2=document.getElementById("hint");
+function showLabel(p){
+  highlighted=p;
+  hintEl2.style.opacity="0";
+  labelLang.textContent=LANGS[p.lang][0];
+  labelPhrase.textContent=LANGS[p.lang][1];
+  labelSub.textContent="one of 143 ways to say it · 1 · 4 · 3";
+  labelCard.classList.add("show");
+}
+function hideLabel(){
+  highlighted=null;
+  hintEl2.style.opacity="1";
+  labelCard.classList.remove("show");
+}
+
+/* ---------- camera animation ---------- */
+var tween=null;
+function syncTarget(){ camT.x=cam.x; camT.y=cam.y; camT.scale=cam.scale; }
+function animateCam(to,dur){
+  if(reduced)dur=Math.min(dur,60);
+  camT.x=to.x; camT.y=to.y; camT.scale=to.scale;
+  tween={from:{x:cam.x,y:cam.y,scale:cam.scale},to:to,start:performance.now(),dur:dur};
+}
+function flyToPhrase(p){
+  var targetScale=clamp(Math.max(fitScale*3.4,21/Math.max(p.size,4)),fitScale,5.0);
+  var ty=p.y+(H/2+18-H*0.40)/targetScale;  /* sit the phrase above the dock */
+  animateCam({x:p.x,y:ty,scale:targetScale},1500);
+  showLabel(p);
+}
+function resetView(){
+  animateCam({x:0,y:-44,scale:fitScale},1100);
+  hideLabel();
+}
+document.getElementById("resetBtn").addEventListener("click",resetView);
+
+/* ---------- find your language ---------- */
+var input=document.getElementById("langInput");
+var form=document.getElementById("searchForm");
+var datalist=document.getElementById("langList");
+LANGS.forEach(function(l){
+  var o=document.createElement("option"); o.value=l[0]; datalist.appendChild(o);
+});
+
+function findLanguage(query){
+  var q=query.trim().toLowerCase();
+  if(!q)return -1;
+  var i2;
+  for(i2=0;i2<LANGS.length;i2++)if(LANGS[i2][0].toLowerCase()===q)return i2;
+  for(i2=0;i2<LANGS.length;i2++)if(LANGS[i2][0].toLowerCase().indexOf(q)===0)return i2;
+  for(i2=0;i2<LANGS.length;i2++)if(LANGS[i2][0].toLowerCase().indexOf(q)>-1)return i2;
+  return -1;
+}
+function pickInstance(langIdx){
+  var cands=phrases.filter(function(p){return p.lang===langIdx;});
+  var bloom=cands.filter(function(p){return p.part==="bloom"&&Math.abs(p.rot)<0.75;});
+  var pool=bloom.length?bloom:cands;
+  return pool[(Math.random()*pool.length)|0];
+}
+function goToLanguage(langIdx){
+  userMoved=true;
+  input.value=LANGS[langIdx][0];
+  flyToPhrase(pickInstance(langIdx));
+}
+form.addEventListener("submit",function(e){
+  e.preventDefault();
+  var idx=findLanguage(input.value);
+  if(idx<0){
+    form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+    labelLang.textContent="Not in the rose";
+    labelPhrase.textContent="Try Hindi, French, Japanese…";
+    labelSub.textContent="all 143 languages are in there — check the spelling";
+    labelCard.classList.add("show");
+    hintEl2.style.opacity="0";
+    highlighted=null;
+    return;
+  }
+  input.blur();
+  goToLanguage(idx);
+});
+document.getElementById("shuffleBtn").addEventListener("click",function(){
+  goToLanguage((Math.random()*LANGS.length)|0);
+});
+
+/* ---------- zoom / pan / pinch / tap ---------- */
+var pointers=new Map();
+var pinchDist=0, downAt=0, downPos=null, movedDist=0;
+
+function screenToWorld(sx,sy){
+  return {x:(sx-W/2)/cam.scale+cam.x, y:(sy-H/2-18)/cam.scale+cam.y};
+}
+function screenToWorldT(sx,sy){
+  return {x:(sx-W/2)/camT.scale+camT.x, y:(sy-H/2-18)/camT.scale+camT.y};
+}
+/* gestures move the target camera; the drawn camera eases after it */
+function zoomAt(sx,sy,newScale){
+  newScale=clamp(newScale,fitScale*0.55,5.2);
+  var before=screenToWorldT(sx,sy);
+  camT.scale=newScale;
+  var after=screenToWorldT(sx,sy);
+  camT.x+=before.x-after.x; camT.y+=before.y-after.y;
+  userMoved=true;
+}
+canvas.addEventListener("wheel",function(e){
+  e.preventDefault();
+  if(tween){tween=null;syncTarget();}
+  zoomAt(e.clientX,e.clientY,camT.scale*Math.exp(-e.deltaY*0.0016));
+},{passive:false});
+
+canvas.addEventListener("pointerdown",function(e){
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(tween){tween=null;syncTarget();}
+  if(pointers.size===1){downAt=performance.now();downPos={x:e.clientX,y:e.clientY};movedDist=0;}
+  if(pointers.size===2){
+    var pts=[...pointers.values()];
+    pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+  }
+},{passive:true});
+canvas.addEventListener("pointermove",function(e){
+  if(pointers.has(e.pointerId)){
+    var prev=pointers.get(e.pointerId);
+    var dx=e.clientX-prev.x, dy=e.clientY-prev.y;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1){
+      movedDist+=Math.abs(dx)+Math.abs(dy);
+      if(movedDist>4){
+        camT.x-=dx/camT.scale; camT.y-=dy/camT.scale;
+        userMoved=true;
+        tooltip.classList.remove("show");
+      }
+    }else if(pointers.size===2){
+      var pts=[...pointers.values()];
+      var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      var mx=(pts[0].x+pts[1].x)/2, my=(pts[0].y+pts[1].y)/2;
+      if(pinchDist>0)zoomAt(mx,my,camT.scale*d/pinchDist);
+      pinchDist=d; movedDist=99;
+    }
+  }else if(e.pointerType==="mouse"){
+    /* hover: name the phrase under the cursor when zoomed in */
+    if(cam.scale>fitScale*1.5){
+      var hit=hitTest(e.clientX,e.clientY);
+      hovered=hit;
+      canvas.classList.toggle("over-phrase",!!hit);
+      if(hit){
+        tooltip.innerHTML="<b></b> · <span></span>";
+        tooltip.querySelector("b").textContent=LANGS[hit.lang][0];
+        tooltip.querySelector("span").textContent=LANGS[hit.lang][1];
+        tooltip.style.left=e.clientX+"px";
+        tooltip.style.top=e.clientY+"px";
+        tooltip.classList.add("show");
+      }else tooltip.classList.remove("show");
+    }else{
+      hovered=null; tooltip.classList.remove("show");
+      canvas.classList.remove("over-phrase");
+    }
+  }
+},{passive:true});
+function endPointer(e){
+  var wasTap=pointers.size===1&&movedDist<=6&&performance.now()-downAt<400;
+  pointers.delete(e.pointerId);
+  if(pointers.size<2)pinchDist=0;
+  if(wasTap)handleTap(e.clientX,e.clientY);
+}
+canvas.addEventListener("pointerup",endPointer,{passive:true});
+canvas.addEventListener("pointercancel",function(e){pointers.delete(e.pointerId);pinchDist=0;},{passive:true});
+canvas.addEventListener("dblclick",function(e){
+  if(tween){tween=null;syncTarget();}
+  zoomAt(e.clientX,e.clientY,camT.scale*1.9);
+});
+
+function hitTest(sx,sy){
+  var w=screenToWorld(sx,sy);
+  var best=null,bestScore=1e9;
+  for(var i2=0;i2<phrases.length;i2++){
+    var p=phrases[i2];
+    var dx=w.x-p.x, dy=w.y-p.y;
+    if(dx*dx+dy*dy>3600)continue;
+    var c=Math.cos(-p.rot), s=Math.sin(-p.rot);
+    var lx=dx*c-dy*s, ly=dx*s+dy*c;
+    var hw=p.width/2+7/cam.scale, hh=p.size*0.85+5/cam.scale;
+    if(Math.abs(lx)<hw&&Math.abs(ly)<hh){
+      var score=(lx/hw)*(lx/hw)+(ly/hh)*(ly/hh);
+      if(score<bestScore){bestScore=score;best=p;}
+    }
+  }
+  return best;
+}
+function handleTap(sx,sy){
+  if(cam.scale<fitScale*1.5){
+    /* first tap: dive toward the petals */
+    var w=screenToWorld(sx,sy);
+    var targetScale=fitScale*2.7;
+    userMoved=true;
+    animateCam({x:w.x,y:w.y+(H/2+18-H*0.46)/targetScale,scale:targetScale},1100);
+    return;
+  }
+  var hit=hitTest(sx,sy);
+  if(hit)showLabel(hit);
+  else hideLabel();
+}
+document.getElementById("zoomIn").addEventListener("click",function(){
+  if(tween){tween=null;syncTarget();}
+  zoomAt(W/2,H*0.44,camT.scale*1.45);
+});
+document.getElementById("zoomOut").addEventListener("click",function(){
+  if(tween){tween=null;syncTarget();}
+  zoomAt(W/2,H*0.44,camT.scale/1.45);
+});
+
+/* ---------- render ---------- */
+var titleEl=document.getElementById("title");
+var hintEl=document.getElementById("hint");
+var resetBtn=document.getElementById("resetBtn");
+var lastHintZoomed=null;
+
+var lastDraw=0,lastNow=0,ambientT=0,lastTitleOpacity=-1;
+function draw(now){
+  requestAnimationFrame(draw);
+  var dt=lastNow?Math.min(now-lastNow,50):16;
+  lastNow=now;
+  var settling=Math.abs(camT.x-cam.x)>0.05||Math.abs(camT.y-cam.y)>0.05||
+               Math.abs(Math.log(camT.scale/cam.scale))>0.0005;
+  var busy=tween||pointers.size>0||settling;
+  /* ambient sway/shimmer runs at ~25-30fps; gestures get every frame */
+  if(!busy&&now-lastDraw<(LOW_POWER?40:33))return;
+  var gap=lastDraw?now-lastDraw:16;
+  lastDraw=now;
+  var interacting=pointers.size>0;
+  /* freeze the ambient animation while fingers are down — all the
+     frame budget goes to the gesture itself */
+  if(!interacting&&!reduced)ambientT+=Math.min(gap,100)/1000;
+  var t=ambientT;
+
+  /* camera: scripted tween, or ease toward the gesture target */
+  if(tween){
+    var f=clamp((now-tween.start)/tween.dur,0,1);
+    var e=f<0.5?4*f*f*f:1-Math.pow(-2*f+2,3)/2;
+    cam.x=lerp(tween.from.x,tween.to.x,e);
+    cam.y=lerp(tween.from.y,tween.to.y,e);
+    cam.scale=Math.exp(lerp(Math.log(tween.from.scale),Math.log(tween.to.scale),e));
+    if(f>=1)tween=null;
+  }else if(settling){
+    var k=1-Math.exp(-dt*0.018);
+    cam.x+=(camT.x-cam.x)*k;
+    cam.y+=(camT.y-cam.y)*k;
+    cam.scale=Math.exp(lerp(Math.log(cam.scale),Math.log(camT.scale),k));
+    if(Math.abs(camT.x-cam.x)<=0.05&&Math.abs(camT.y-cam.y)<=0.05&&
+       Math.abs(Math.log(camT.scale/cam.scale))<=0.0005){
+      cam.x=camT.x; cam.y=camT.y; cam.scale=camT.scale;
+    }
+  }
+
+  /* baked midnight-blue sky + stars, with a whisper of parallax */
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  var parX=clamp(-cam.x*cam.scale*0.03,-24,24);
+  var parY=clamp(-cam.y*cam.scale*0.03,-24,24);
+  ctx.drawImage(bgCanvas,parX-28,parY-28,W+56,H+56);
+
+  var i2,s,sx,sy;
+  /* a few live four-point sparkles over the baked stars */
+  ctx.fillStyle="#ffd9ea";
+  for(i2=0;i2<sparkles.length;i2++){
+    s=sparkles[i2];
+    sx=((s.x*W+parX*1.6)%W+W)%W; sy=((s.y*H+parY*1.6)%H+H)%H;
+    var pulse=reduced?0.5:Math.pow(0.5+0.5*Math.sin(t*s.sp*2+s.ph),3);
+    var r=s.r*(0.35+pulse);
+    ctx.globalAlpha=0.12+pulse*0.75;
+    ctx.beginPath();
+    ctx.moveTo(sx,sy-r); ctx.quadraticCurveTo(sx,sy,sx+r,sy);
+    ctx.quadraticCurveTo(sx,sy,sx,sy+r); ctx.quadraticCurveTo(sx,sy,sx-r,sy);
+    ctx.quadraticCurveTo(sx,sy,sx,sy-r);
+    ctx.fill();
+  }
+  /* floating dust (paused mid-gesture) */
+  ctx.fillStyle="#ffb7d5";
+  for(i2=0;!interacting&&i2<dust.length;i2++){
+    s=dust[i2];
+    var dy2=reduced?s.y:((s.y-t*s.vy)%1+1)%1;
+    sx=s.x*W+Math.sin(t*0.4+s.ph)*14; sy=dy2*H;
+    ctx.globalAlpha=0.10+0.12*(0.5+0.5*Math.sin(t+s.ph));
+    ctx.beginPath(); ctx.arc(sx,sy,s.r,0,6.2832); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  /* ---- the rose, in world space ---- */
+  ctx.save();
+  var sway0=reduced?0:Math.sin(t*0.55)*0.016;
+  ctx.translate(W/2,H/2+18);
+  ctx.scale(cam.scale,cam.scale);
+  ctx.translate(-cam.x,-cam.y);
+  ctx.translate(0,394);
+  ctx.rotate(sway0);
+  ctx.translate(0,-394);
+
+  /* soft bloom glow — one pre-rendered sprite, no per-frame gradient */
+  ctx.drawImage(glowSprite,BLOOM.x-330,BLOOM.y-330,660,660);
+
+  /* visible world bounds for culling */
+  var halfW=W/2/cam.scale+90, halfH=H/2/cam.scale+90;
+  var minX=cam.x-halfW,maxX=cam.x+halfW,minY=cam.y-halfH,maxY=cam.y+halfH;
+
+  /* at rest the words are unreadable, so phrases draw as glow sprites;
+     the real text crossfades in as you zoom toward the petals */
+  var ratio=cam.scale/fitScale;
+  /* phones crossfade sprites -> words; desktops keep crisp text throughout */
+  var textFade=LOW_POWER?clamp((ratio-1.05)/0.5,0,1):1;
+  var dotFade=LOW_POWER?1-textFade:clamp(1-(ratio-1)/1.1,0,1)*0.4;
+
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+
+  /* composed camera+sway matrix, shared by both passes */
+  var sway=reduced?0:Math.sin(t*0.55)*0.016;
+  var cosS=Math.cos(sway), sinS=Math.sin(sway);
+  var mA=cam.scale*cosS, mB=cam.scale*sinS, mC=-cam.scale*sinS, mD=cam.scale*cosS;
+  var mE=W/2+cam.scale*(394*sinS-cam.x);
+  var mF=H/2+18+cam.scale*(394*(1-cosS)-cam.y);
+
+  var p;
+  if(dotFade>0.02){
+    for(i2=0;i2<phrases.length;i2++){
+      p=phrases[i2];
+      if(p.x<minX||p.x>maxX||p.y<minY||p.y>maxY)continue;
+      var shimmer=(reduced||interacting)?1:0.82+0.18*Math.sin(t*1.4+p.phase);
+      ctx.globalAlpha=clamp(p.alpha*shimmer*0.62*dotFade,0,1);
+      var dw=p.width*0.92/128, dh=p.size*1.25/64;
+      ctx.setTransform(DPR*(mA*p.cosR+mC*p.sinR)*dw,DPR*(mB*p.cosR+mD*p.sinR)*dw,
+                       DPR*(-mA*p.sinR+mC*p.cosR)*dh,DPR*(-mB*p.sinR+mD*p.cosR)*dh,
+                       DPR*(mA*p.x+mC*p.y+mE),DPR*(mB*p.x+mD*p.y+mF));
+      ctx.drawImage(p.sprite,-64,-32);
+    }
+  }
+  var lastFont="";
+  var alphaBase=0.55+0.45*clamp(ratio/1.6,0,1);
+  if(textFade>0.02){
+    for(i2=0;i2<phrases.length;i2++){
+      p=phrases[i2];
+      if(p.x<minX||p.x>maxX||p.y<minY||p.y>maxY)continue;
+      if(p.size*cam.scale<4)continue; /* still too small to read */
+      var shim=(reduced||interacting)?1:0.84+0.16*Math.sin(t*1.4+p.phase);
+      ctx.globalAlpha=clamp(p.alpha*shim*alphaBase*textFade,0,1);
+      ctx.fillStyle=p.css;
+      if(p.font!==lastFont){ctx.font=p.font;lastFont=p.font;}
+      ctx.setTransform(DPR*(mA*p.cosR+mC*p.sinR),DPR*(mB*p.cosR+mD*p.sinR),
+                       DPR*(-mA*p.sinR+mC*p.cosR),DPR*(-mB*p.sinR+mD*p.cosR),
+                       DPR*(mA*p.x+mC*p.y+mE),DPR*(mB*p.x+mD*p.y+mF));
+      ctx.fillText(LANGS[p.lang][1],0,0);
+    }
+  }
+  ctx.globalAlpha=1;
+  /* back to world transform for the ring + highlighted overlay */
+  ctx.setTransform(DPR*mA,DPR*mB,DPR*mC,DPR*mD,DPR*mE,DPR*mF);
+
+  /* highlight ring */
+  var ring=highlighted||hovered;
+  if(ring){
+    var pulse2=reduced?0.85:0.65+0.35*Math.sin(t*3.2);
+    ctx.save();
+    ctx.translate(ring.x,ring.y);
+    ctx.rotate(ring.rot);
+    var rw=ring.width/2+7/cam.scale, rh=ring.size*0.95+5/cam.scale;
+    /* double stroke instead of shadowBlur — same glow, no blur pass */
+    ctx.strokeStyle="rgba(255,110,175,"+(0.38*pulse2)+")";
+    ctx.lineWidth=5.5/cam.scale;
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(-rw,-rh,rw*2,rh*2,rh);
+    else ctx.rect(-rw,-rh,rw*2,rh*2);
+    ctx.stroke();
+    ctx.strokeStyle="rgba(255,235,246,"+(0.95*pulse2)+")";
+    ctx.lineWidth=1.6/cam.scale;
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(-rw,-rh,rw*2,rh*2,rh);
+    else ctx.rect(-rw,-rh,rw*2,rh*2);
+    ctx.stroke();
+    if(ring===highlighted){
+      ctx.font=ring.font;
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillStyle="rgba(255,110,175,0.55)";
+      ctx.fillText(LANGS[ring.lang][1],0,0);
+      ctx.fillStyle="#fff7fb";
+      ctx.fillText(LANGS[ring.lang][1],0,0);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+
+  /* vignette — baked layer, one blit */
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.drawImage(vigCanvas,0,0,W,H);
+
+  /* title melts away as you dive in (DOM touched only on real change) */
+  var titleOpacity=clamp(1.12-(ratio-1)*0.95,0,1);
+  if(Math.abs(titleOpacity-lastTitleOpacity)>0.01){
+    lastTitleOpacity=titleOpacity;
+    titleEl.style.opacity=titleOpacity.toFixed(3);
+    titleEl.style.transform="translateY("+(-14*(1-titleOpacity)).toFixed(1)+"px)";
+  }
+  
+  var zoomed=ratio>1.5;
+  if(zoomed!==lastHintZoomed){
+    lastHintZoomed=zoomed;
+    hintEl.innerHTML=zoomed
+      ? "Drag to wander the petals · tap a phrase to name it"
+      : "Pinch or scroll to zoom <span class=\"dot\">·</span> every petal is made of words";
+  }
+
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
